@@ -3,6 +3,7 @@ import React from 'react';
 import { View, ScrollView, StyleSheet } from 'react-native';
 import { Skeleton } from './Skeleton';
 import { SkeletonCard } from './SkeletonCard';
+import { spacing, useSkyZivTheme } from '../../theme';
 
 interface ScreenSkeletonProps {
   showHeader?: boolean;
@@ -15,9 +16,10 @@ export const ScreenSkeleton: React.FC<ScreenSkeletonProps> = ({
   showBanner = true,
   cardCount = 3,
 }) => {
+  const { colors } = useSkyZivTheme();
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.background } ]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
@@ -52,11 +54,10 @@ export const ScreenSkeleton: React.FC<ScreenSkeletonProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
   },
   content: {
-    padding: 16,
-    gap: 24,
+    padding: spacing.lg,
+    gap: spacing.xl,
   },
   header: {
     flexDirection: 'row',
@@ -64,9 +65,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   section: {
-    gap: 16,
+    gap: spacing.lg,
   },
   cards: {
-    gap: 16,
+    gap: spacing.lg,
   },
 });

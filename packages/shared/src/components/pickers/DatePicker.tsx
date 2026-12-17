@@ -1,5 +1,5 @@
 
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -14,7 +14,8 @@ import DateTimePicker, {
 
 import { CalendarDays } from 'lucide-react-native';
 
-import { colors, spacing, radii } from '../../theme';
+import { spacing, radii, useSkyZivTheme } from '../../theme';
+import type { ThemeColors } from '../../theme';
 
 export interface DatePickerProps {
   value?: string | null;
@@ -79,6 +80,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   minimumDate,
   disabled = false,
 }) => {
+  const { colors } = useSkyZivTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [visible, setVisible] = useState(false);
 
   const webInputRef = useRef<any>(null);
@@ -219,7 +222,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     width: '100%',
     gap: spacing.xs,

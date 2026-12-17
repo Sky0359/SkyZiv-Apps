@@ -1,9 +1,10 @@
-import { useRef, useState, ComponentRef  } from 'react';
+import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, View,
          type ImageSourcePropType, type NativeScrollEvent, type NativeSyntheticEvent,
          type LayoutChangeEvent,} from 'react-native';
 import { ArrowRight } from 'lucide-react-native';
-import { colors, radii, spacing } from '../../theme';
+import { radii, spacing, useSkyZivTheme } from '../../theme';
+import type { ThemeColors } from '../../theme';
 
 export interface HeroSlide {
   id: string;
@@ -24,6 +25,8 @@ export function SportsHeroSearch({
   slides,
   onBookNow,
 }: SportsHeroSearchProps) {
+  const { colors } = useSkyZivTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
 
   const [activeIndex, setActiveIndex] = useState(0);
@@ -169,7 +172,7 @@ export function SportsHeroSearch({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     width: '100%',
     gap: spacing.lg,
@@ -199,7 +202,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: 'rgba(5, 20, 18, 0.58)',
+    backgroundColor: colors.heroOverlay,
 },
 
   bannerContent: {
@@ -209,7 +212,7 @@ const styles = StyleSheet.create({
   },
 
   eyebrow: {
-    color: '#D1FAE5',
+    color: colors.heroHighlight,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.5,
@@ -217,21 +220,21 @@ const styles = StyleSheet.create({
   },
 
   bannerTitle: {
-    color: '#FFFFFF',
+    color: colors.textOnPrimary,
     fontSize: 31,
     lineHeight: 37,
     fontWeight: '800',
   },
 
   bannerHighlight: {
-    color: '#86EFAC',
+    color: colors.heroHighlight,
   },
 
   bannerDescription: {
     maxWidth: 280,
     marginTop: spacing.sm,
     marginBottom: spacing.lg,
-    color: '#F3F4F6',
+    color: colors.textOnDarkSurface,
     fontSize: 13,
     lineHeight: 20,
   },
@@ -240,7 +243,7 @@ const styles = StyleSheet.create({
     minHeight: 43,
     paddingHorizontal: spacing.lg,
     borderRadius: radii.md,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surfaceElevated,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -270,12 +273,12 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.65)',
+    backgroundColor: colors.heroOverlaySoft,
   },
 
   activeDot: {
     width: 21,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surfaceElevated,
   },
 
   searchRow: {

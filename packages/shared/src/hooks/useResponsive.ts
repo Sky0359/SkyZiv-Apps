@@ -1,25 +1,25 @@
-
 import { useWindowDimensions } from 'react-native';
+import { breakpoints as designBreakpoints } from '../theme';
 
 export const breakpoints = {
-  mobile: 600,
-  tablet: 900,
-  desktop: 1200,
+  mobile: designBreakpoints.medium,
+  tablet: designBreakpoints.expanded,
+  desktop: designBreakpoints.wide,
 } as const;
 
 export function useResponsive() {
   const { width, height, fontScale } = useWindowDimensions();
 
   const isMobile = width < breakpoints.mobile;
-  const isTablet =
-    width >= breakpoints.mobile &&
-    width < breakpoints.tablet;
-  const isDesktop = width >= breakpoints.tablet;
+  const isTablet = width >= breakpoints.mobile && width < breakpoints.desktop;
+  const isExpanded = width >= breakpoints.tablet;
+  const isDesktop = width >= breakpoints.desktop;
+  const isLandscape = width > height;
 
   const columns =
-    width < 600 ? 1 :
-    width < 900 ? 2 :
-    width < 1200 ? 3 : 4;
+    width < breakpoints.mobile ? 1 :
+    width < breakpoints.tablet ? 2 :
+    width < breakpoints.desktop ? 3 : 4;
 
   return {
     width,
@@ -27,7 +27,9 @@ export function useResponsive() {
     fontScale,
     isMobile,
     isTablet,
+    isExpanded,
     isDesktop,
+    isLandscape,
     columns,
   };
 }

@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
+import { radii, spacing, useSkyZivTheme } from '../../theme';
 import { Skeleton } from './Skeleton';
 import { SkeletonText } from './SkeletonText';
 
@@ -11,12 +12,13 @@ interface SkeletonCardProps {
 export const SkeletonCard: React.FC<SkeletonCardProps> = ({
   imageHeight = 160,
 }) => {
+  const { colors } = useSkyZivTheme();
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
       <Skeleton
         width="100%"
         height={imageHeight}
-        borderRadius={12}
+        borderRadius={radii.md}
       />
 
       <View style={styles.content}>
@@ -39,15 +41,13 @@ export const SkeletonCard: React.FC<SkeletonCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    borderRadius: radii.lg,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    padding: 12,
-    gap: 12,
+    padding: spacing.md,
+    gap: spacing.md,
   },
   content: {
-    gap: 12,
+    gap: spacing.md,
   },
   footer: {
     flexDirection: 'row',

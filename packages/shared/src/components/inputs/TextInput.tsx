@@ -1,5 +1,4 @@
-import { useState } from 'react';
-
+import { useState, type ReactNode } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -10,20 +9,15 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { borders, radii, spacing, typography, useSkyZivTheme } from '../../theme';
 
-import {
-  borders,
-  colors,
-  radii,
-  spacing,
-  typography,
-} from '../../theme';
-
-export interface TextInputProps
-  extends Omit<NativeTextInputProps, 'style'> {
+export interface TextInputProps extends Omit<NativeTextInputProps, 'style'> {
   label?: string;
   error?: string;
   helperText?: string;
+  required?: boolean;
+  leftAccessory?: ReactNode;
+  rightAccessory?: ReactNode;
   containerStyle?: StyleProp<ViewStyle>;
   inputStyle?: NativeTextInputProps['style'];
 }
@@ -32,6 +26,9 @@ export function TextInput({
   label,
   error,
   helperText,
+  required = false,
+  leftAccessory,
+  rightAccessory,
   secureTextEntry,
   editable = true,
   containerStyle,
@@ -40,31 +37,33 @@ export function TextInput({
   onBlur,
   ...inputProps
 }: TextInputProps) {
+  const { colors } = useSkyZivTheme();
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
-
   const hasError = Boolean(error);
 
   return (
     <View style={[styles.container, containerStyle]}>
       {label ? (
-        <Text style={styles.label}>{label}</Text>
+        <Text style={[styles.label, { color: colors.text }]}>
+          {label}{required ? <Text style={{ color: colors.error }}> *</Text> : null}
+        </Text>
       ) : null}
 
       <View
         style={[
           styles.inputContainer,
-          isFocused && styles.focused,
-          hasError && styles.errorBorder,
-          !editable && styles.disabled,
+          { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+          isFocused && { borderColor: colors.primary, borderWidth: borders.focusedWidth },
+          hasError && { borderColor: colors.error },
+          !editable && { backgroundColor: colors.surface, opacity: 0.7 },
         ]}
       >
+        {leftAccessory}
         <NativeTextInput
           {...inputProps}
           editable={editable}
-          secureTextEntry={
-            secureTextEntry && !isPasswordVisible
-          }
+          secureTextEntry={secureTextEntry && !isPasswordVisible}
           onFocus={(event) => {
             setIsFocused(true);
             onFocus?.(event);
@@ -74,104 +73,65 @@ export function TextInput({
             onBlur?.(event);
           }}
           placeholderTextColor={colors.textMuted}
-          accessibilityLabel={label}
+          accessibilityLabel={
+            inputProps.accessibilityLabel ??
+            (label ? `${label}${required ? ', required' : ''}` : undefined)
+          }
+          accessibilityHint={
+            [inputProps.accessibilityHint, error, !error ? helperText : undefined]
+              .filter(Boolean)
+              .join('. ') || undefined
+          }
           accessibilityState={{ disabled: !editable }}
-          style={[styles.input, inputStyle]}
+          style={[styles.input, { color: colors.text }, inputStyle]}
         />
 
         {secureTextEntry ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={
-              isPasswordVisible ? 'Hide password' : 'Show password'
-            }
+            accessibilityLabel={isPasswordVisible ? 'Hide password' : 'Show password'}
             accessibilityState={{ disabled: !editable }}
+            hitSlop={4}
             disabled={!editable}
-            onPress={() => {
-              setIsPasswordVisible((visible) => !visible);
-            }}
+            onPress={() => setIsPasswordVisible((visible) => !visible)}
             style={styles.passwordToggle}
           >
-            <Text style={styles.toggleText}>
+            <Text style={[styles.toggleText, { color: colors.primary }]}>
               {isPasswordVisible ? 'Hide' : 'Show'}
             </Text>
           </Pressable>
-        ) : null}
+        ) : rightAccessory}
       </View>
 
       {hasError ? (
-        <Text accessibilityRole="alert" style={styles.errorText}>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.helperText, { color: colors.error }]}>
           {error}
         </Text>
       ) : helperText ? (
-        <Text style={styles.helperText}>{helperText}</Text>
+        <Text style={[styles.helperText, { color: colors.textSecondary }]}>{helperText}</Text>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    width: '100%',
-    gap: spacing.xs,
-  },
-
-  label: {
-    ...typography.bodySmall,
-    color: colors.text,
-    fontWeight: '600',
-  },
-
+  container: { width: '100%', gap: spacing.xs },
+  label: { ...typography.bodySmall, fontWeight: '600' },
   inputContainer: {
-    minHeight: 48,
+    minHeight: 50,
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: borders.width,
-    borderColor: colors.border,
     borderRadius: radii.lg,
-    backgroundColor: colors.background,
     paddingHorizontal: spacing.md,
   },
-
   input: {
     flex: 1,
-    minHeight: 46,
+    minHeight: 48,
     paddingVertical: spacing.sm,
-    color: colors.text,
     ...typography.body,
   },
-
-  focused: {
-    borderColor: colors.primary,
-    borderWidth: borders.focusedWidth,
-  },
-
-  errorBorder: {
-    borderColor: colors.error,
-  },
-
-  disabled: {
-    backgroundColor: colors.surface,
-    opacity: 0.7,
-  },
-
-  passwordToggle: {
-    paddingVertical: spacing.sm,
-    paddingLeft: spacing.sm,
-  },
-
-  toggleText: {
-    color: colors.primary,
-    fontWeight: '600',
-  },
-
-  errorText: {
-    ...typography.caption,
-    color: colors.error,
-  },
-
-  helperText: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
+  passwordToggle: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingLeft: spacing.sm },
+  toggleText: { fontWeight: '600' },
+  helperText: { ...typography.caption },
 });

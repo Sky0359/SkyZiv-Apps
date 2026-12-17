@@ -6,7 +6,7 @@ import {
   View,
 } from 'react-native';
 
-import { colors, spacing, typography } from '../../theme';
+import { spacing, typography, useSkyZivTheme } from '../../theme';
 
 export interface LoaderProps {
   message?: string;
@@ -17,11 +17,12 @@ export function Loader({
   message = 'Loading...',
   fullScreen = false,
 }: LoaderProps) {
+  const { colors } = useSkyZivTheme();
   return (
     <View
       style={[
         styles.container,
-        fullScreen && styles.fullScreen,
+        fullScreen && { flex: 1, backgroundColor: colors.background },
       ]}
       accessibilityRole="progressbar"
       accessibilityLabel={message}
@@ -29,7 +30,7 @@ export function Loader({
       <ActivityIndicator size="large" color={colors.primary} />
 
       {message ? (
-        <Text style={styles.message}>{message}</Text>
+        <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
       ) : null}
     </View>
   );
@@ -42,12 +43,7 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     gap: spacing.md,
   },
-  fullScreen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
   message: {
     ...typography.bodySmall,
-    color: colors.textSecondary,
   },
 });

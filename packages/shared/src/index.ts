@@ -26,6 +26,7 @@ export type { SportsHeroSearchProps, HeroSlide,} from './components/discovery/Sp
 export { configureApi } from './api/config';
 export { apiClient } from './api/client';
 export { ApiError } from './api/ApiError';
+export type { ApiErrorCode } from './api/ApiError';
 
 // Services
 export { venueService } from './services/venue.service';
@@ -37,7 +38,7 @@ export type {
   ApiConfig,
 } from './api/config';
 
-export type { Venue } from './types/venue.types';
+export type { Venue, Sport, VenueResource, VenueSport, VenueSearchParams } from './types/venue.types';
 // Authentication service
 export { authService } from './services/auth.service';
 
@@ -64,7 +65,7 @@ export type { Country } from './types/auth.types';
 export { DatePicker } from './components/pickers';
 export type { DatePickerProps } from './components/pickers';
 
-export type { ApiResponse } from './types/api.types';
+export type { ApiResponse, PaginatedResponse, ApiErrorPayload } from './types/api.types';
 
 export { CountryPicker } from './components/pickers/CountryPicker';
 
@@ -85,3 +86,37 @@ export { mediaService } from './services/media.service';
 export type {
   UploadProfileImageResponse,
 } from './types/media.types';
+// Design system tokens and providers
+export {
+  lightColors,
+  darkColors,
+  lightTheme,
+  darkTheme,
+  getTheme,
+  shadows,
+  breakpoints as designBreakpoints,
+  motion,
+  SkyZivThemeProvider,
+  useSkyZivTheme,
+} from './theme';
+export type {
+  ThemeColors,
+  SkyZivTheme,
+  ThemeMode,
+  SkyZivThemeProviderProps,
+} from './theme';
+
+// Shared design system components
+export { AppText } from './components/typography/AppText';
+export type { AppTextProps, AppTextVariant } from './components/typography/AppText';
+export { Card } from './components/layout/Card';
+export type { CardProps, CardVariant } from './components/layout/Card';
+export { Divider } from './components/layout/Divider';
+export type { DividerProps } from './components/layout/Divider';
+export { Badge } from './components/feedback/Badge';
+export type { BadgeProps, BadgeVariant, BadgeSize } from './components/feedback/Badge';
+export { IconButton } from './components/buttons/IconButton';
+export type { IconButtonProps } from './components/buttons/IconButton';
+
+export { SafeAreaScreen } from './components/layout/SafeAreaScreen';
+export type { SafeAreaScreenProps } from './components/layout/SafeAreaScreen';

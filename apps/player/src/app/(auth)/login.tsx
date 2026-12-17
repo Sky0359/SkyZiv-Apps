@@ -15,16 +15,15 @@ import {
 import { router } from 'expo-router';
 import { authService, colors } from '@skyziv/shared';
 import type { Country } from '@skyziv/shared';
-import { X } from 'lucide-react-native';
 const COLORS = {
-  primary: '#087A49',
-  primaryDark: '#064E3B',
-  background: '#FFFFFF',
-  surface: '#F8FAFC',
-  text: '#111827',
-  secondary: '#6B7280',
-  border: '#E5E7EB',
-  error: '#DC2626',
+  primary: colors.primary,
+  primaryDark: colors.primaryDark,
+  background: colors.background,
+  surface: colors.surface,
+  text: colors.text,
+  secondary: colors.textSecondary,
+  border: colors.border,
+  error: colors.error,
 };
 
 export default function LoginScreen() {
@@ -121,7 +120,7 @@ export default function LoginScreen() {
         pathname: '/(auth)/otp',
         params: {
             countryGuidId: selectedCountry.countryGuidId,
-            countryCode: selectedCountry.iso3Code,
+            countryCode: selectedCountry.phoneCode,
             phoneCode: selectedCountry.phoneCode,
             mobileNumber,
         },
@@ -147,14 +146,7 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-              <Pressable
-            onPress={() => router.replace('/(main)')}
-            style={styles.closeButton}
-            hitSlop={10}
-          >
-            <X size={22} color={colors.text} strokeWidth={2} />
-          </Pressable>
-      <View style={styles.content}>
+              <View style={styles.content}>
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.logo}>
@@ -200,7 +192,7 @@ export default function LoginScreen() {
             value={mobileNumber}
             onChangeText={handleMobileChange}
             placeholder="Enter mobile number"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={colors.textMuted}
             keyboardType="phone-pad"
             maxLength={selectedCountry?.mobileNumberMaxLength ?? 15}
             editable={!loading}
@@ -228,7 +220,7 @@ export default function LoginScreen() {
           disabled={loading || !selectedCountry}
         >
           {loading ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={colors.background} />
           ) : (
             <Text style={styles.sendButtonText}>Send OTP</Text>
           )}
@@ -261,7 +253,7 @@ export default function LoginScreen() {
             <TextInput
               style={styles.searchInput}
               placeholder="Search country or calling code"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.textMuted}
               value={search}
               onChangeText={setSearch}
             />
@@ -324,7 +316,7 @@ const styles = StyleSheet.create({
   logoText: {
     fontSize: 34,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: colors.background,
   },
   title: {
     fontSize: 25,
@@ -412,7 +404,7 @@ const styles = StyleSheet.create({
   sendButtonText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: colors.background,
   },
   termsText: {
     fontSize: 11,
@@ -430,11 +422,11 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: '#00000066',
+    backgroundColor: colors.overlay,
   },
   modalContainer: {
     height: '75%',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     padding: 20,
@@ -485,17 +477,5 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     color: COLORS.secondary,
     marginTop: 30,
-  },
-  closeButton: {
-    position: 'absolute',
-    top: 20,
-    right: 20,
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: '#transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 100,
   },
 });

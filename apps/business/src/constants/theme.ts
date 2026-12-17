@@ -6,21 +6,24 @@
 import '@/global.css';
 
 import { Platform } from 'react-native';
+import { lightColors, darkColors, spacing as designSpacing } from '@skyziv/shared/theme';
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: lightColors.text,
+    background: lightColors.background,
+    backgroundElement: lightColors.surface,
+    backgroundSelected: lightColors.surfaceMuted,
+    textSecondary: lightColors.textSecondary,
+    border: lightColors.border,
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: darkColors.text,
+    background: darkColors.background,
+    backgroundElement: darkColors.surface,
+    backgroundSelected: darkColors.surfaceMuted,
+    textSecondary: darkColors.textSecondary,
+    border: darkColors.border,
   },
 } as const;
 
@@ -52,13 +55,13 @@ export const Fonts = Platform.select({
 });
 
 export const Spacing = {
-  half: 2,
-  one: 4,
-  two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
+  half: designSpacing.xxs,
+  one: designSpacing.xs,
+  two: designSpacing.sm,
+  three: designSpacing.lg,
+  four: designSpacing.xl,
+  five: designSpacing.xxl,
+  six: designSpacing.section,
 } as const;
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;

@@ -16,7 +16,7 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 
-import { DatePicker,  profileService, CreatePlayerProfileRequest, mediaService } from '@skyziv/shared';
+import { DatePicker,  profileService, CreatePlayerProfileRequest, mediaService, colors } from '@skyziv/shared';
 
 
 interface Gender {
@@ -25,15 +25,15 @@ interface Gender {
 }
 
 const COLORS = {
-  primary: '#087A49',
-  primaryDark: '#064E3B',
-  background: '#FFFFFF',
-  surface: '#F8FAFC',
-  mint: '#F0FAF4',
-  text: '#111827',
-  secondary: '#6B7280',
-  border: '#E5E7EB',
-  error: '#DC2626',
+  primary: colors.primary,
+  primaryDark: colors.primaryDark,
+  background: colors.background,
+  surface: colors.surface,
+  mint: colors.surfaceMint,
+  text: colors.text,
+  secondary: colors.textSecondary,
+  border: colors.border,
+  error: colors.error,
 };
 
 type FormErrors = Partial<
@@ -197,6 +197,7 @@ const handleSaveProfile = async () => {
       nickName: nickName.trim() || null,
       dateOfBirth: dateOfBirth || null,
       genderId: selectedGenderId,
+      email: email.trim(),
       profileImageGuidId: profileImageGuidId || null,
     };
 
@@ -347,7 +348,7 @@ const handleSaveProfile = async () => {
               <TextInput
                 style={[styles.input, errors.firstName && styles.inputError]}
                 placeholder="Enter your first name"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={colors.textMuted}
                 value={firstName}
                 onChangeText={(value) =>
                   updateField('firstName', value, setFirstName)
@@ -366,7 +367,7 @@ const handleSaveProfile = async () => {
               <TextInput
                 style={[styles.input, errors.lastName && styles.inputError]}
                 placeholder="Enter your last name"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={colors.textMuted}
                 value={lastName}
                 onChangeText={(value) =>
                   updateField('lastName', value, setLastName)
@@ -385,7 +386,7 @@ const handleSaveProfile = async () => {
               <TextInput
                 style={styles.input}
                 placeholder="Enter your nick name (optional)"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={colors.textMuted}
                 value={nickName}
                 onChangeText={setNickName}
                 autoCapitalize="words"
@@ -399,7 +400,7 @@ const handleSaveProfile = async () => {
               <TextInput
                 style={[styles.input, errors.email && styles.inputError]}
                 placeholder="Enter your email address"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={colors.textMuted}
                 value={email}
                 onChangeText={(value) => updateField('email', value, setEmail)}
                 keyboardType="email-address"
@@ -507,7 +508,7 @@ const handleSaveProfile = async () => {
             disabled={saving || genderLoading || genders.length === 0}
           >
             {saving ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={colors.background} />
             ) : (
               <Text style={styles.saveButtonText}>Save & Continue</Text>
             )}
@@ -588,7 +589,7 @@ const styles = StyleSheet.create({
     borderRadius: 52,
     backgroundColor: COLORS.mint,
     borderWidth: 1,
-    borderColor: '#D1FAE5',
+    borderColor: colors.primaryLight,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -612,7 +613,7 @@ const styles = StyleSheet.create({
   },
   cameraIcon: {
     fontSize: 20,
-    color: '#FFFFFF',
+    color: colors.background,
     fontWeight: '700',
   },
   addPhotoText: {
@@ -741,7 +742,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   saveButtonText: {
-    color: '#FFFFFF',
+    color: colors.background,
     fontSize: 15,
     fontWeight: '700',
   },
@@ -757,7 +758,7 @@ const styles = StyleSheet.create({
   footerText: {
     textAlign: 'center',
     fontSize: 11,
-    color: '#9CA3AF',
+    color: colors.textMuted,
     marginTop: 10,
     marginBottom: 16,
   },

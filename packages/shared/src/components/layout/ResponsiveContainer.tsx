@@ -7,8 +7,8 @@ import {
   type StyleProp,
 } from 'react-native';
 
-import { colors, spacing } from '../../theme';
-import { useResponsive } from '../../hooks/useResponsive';
+import { spacing, useSkyZivTheme } from '../../theme';
+import { useResponsive, breakpoints } from '../../hooks/useResponsive';
 
 export interface ResponsiveContainerProps {
   children: ReactNode;
@@ -21,17 +21,19 @@ export function ResponsiveContainer({
   maxWidth = 1440,
   style,
 }: ResponsiveContainerProps) {
+  const { colors } = useSkyZivTheme();
   const { width } = useResponsive();
 
   const horizontalPadding =
-    width < 600 ? spacing.md :
-    width < 900 ? spacing.xl :
+    width < breakpoints.mobile ? spacing.md :
+    width < breakpoints.tablet ? spacing.xl :
     spacing.xxl;
 
   return (
     <View
       style={[
         styles.container,
+        { backgroundColor: colors.background },
         {
           maxWidth,
           paddingHorizontal: horizontalPadding,
@@ -48,6 +50,5 @@ const styles = StyleSheet.create({
   container: {
     width: '100%',
     alignSelf: 'center',
-    backgroundColor: colors.background,
   },
 });

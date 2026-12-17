@@ -1,5 +1,7 @@
-
+/** Four-point spacing scale. Existing token names and values are preserved. */
 export const spacing = {
+  none: 0,
+  xxs: 2,
   xs: 4,
   sm: 8,
   md: 12,
@@ -7,4 +9,6 @@ export const spacing = {
   xl: 24,
   xxl: 32,
   xxxl: 40,
+  huge: 48,
+  section: 64,
 } as const;

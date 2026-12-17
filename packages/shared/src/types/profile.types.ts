@@ -4,12 +4,12 @@ export interface PlayerProfile {
   lastName: string;
   nickName?: string | null;
   phoneNumber: string;
-  dateOfBirth?: string;
+  dateOfBirth?: string | null;
   age?: number;
   gender?: string;
-  email?: string;
-  city?: string;
-  profileImage?: string;
+  email?: string | null;
+  city?: string | null;
+  profileImage?: string | null;
   isProfileComplete: boolean;
 }
 
@@ -17,8 +17,11 @@ export interface CreatePlayerProfileRequest {
   firstName: string;
   lastName: string;
   nickName?: string | null;
+  /** ISO date: YYYY-MM-DD. */
   dateOfBirth?: string | null;
   genderId: string;
+  email: string;
+  profileImageGuidId?: string | null;
 }
 
 export interface CreatePlayerProfileResponse {
@@ -30,13 +33,4 @@ export interface CreatePlayerProfileResponse {
 export interface Gender {
   id: string;
   name: string;
-}
-
-export interface CreatePlayerProfileRequest {
-  firstName: string;
-  lastName: string;
-  nickName?: string | null;
-  dateOfBirth?: string | null;
-  genderId: string;
-  profileImageGuidId?: string | null;
 }

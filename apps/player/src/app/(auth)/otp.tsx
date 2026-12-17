@@ -11,18 +11,18 @@ import {
   View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { authService } from '@skyziv/shared';
+import { authService, colors } from '@skyziv/shared';
 import { tokenStorage } from '@/utils/tokenStorage';
 
 const COLORS = {
-  primary: '#087A49',
-  primaryDark: '#064E3B',
-  background: '#FFFFFF',
-  surface: '#F8FAFC',
-  text: '#111827',
-  secondary: '#6B7280',
-  border: '#E5E7EB',
-  error: '#DC2626',
+  primary: colors.primary,
+  primaryDark: colors.primaryDark,
+  background: colors.background,
+  surface: colors.surface,
+  text: colors.text,
+  secondary: colors.textSecondary,
+  border: colors.border,
+  error: colors.error,
 };
 
 export default function OtpScreen() {
@@ -30,10 +30,11 @@ export default function OtpScreen() {
     countryGuidId: string;
     countryCode: string;
     mobileNumber: string;
+    phoneCode: string;
   }>();
 
   const countryGuidId = params.countryGuidId ?? '';
-  const countryCode = params.countryCode ?? '+91';
+  const countryCode = params.countryCode ?? params.phoneCode ?? '+91';
   const mobileNumber = params.mobileNumber ?? '';
 
   const [otp, setOtp] = useState('');
@@ -117,9 +118,8 @@ const handleVerifyOtp = async () => {
     }
 
     // Save authentication tokens securely.
-    await tokenStorage.saveToken(result.token.accessToken);
-
-    await tokenStorage.saveRefreshToken(
+    await tokenStorage.saveTokens(
+      result.token.accessToken,
       result.token.refreshToken,
     );
 
@@ -248,7 +248,7 @@ const handleVerifyOtp = async () => {
           disabled={otp.length !== 6 || verifying}
         >
           {verifying ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={colors.background} />
           ) : (
             <Text style={styles.verifyButtonText}>
               Verify & Continue
@@ -316,7 +316,7 @@ const styles = StyleSheet.create({
     width: 68,
     height: 68,
     borderRadius: 34,
-    backgroundColor: '#F0FAF4',
+    backgroundColor: colors.surfaceMint,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 22,
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
   activeOtpBox: {
     borderColor: COLORS.primary,
     borderWidth: 2,
-    backgroundColor: '#F0FAF4',
+    backgroundColor: colors.surfaceMint,
   },
   otpDigit: {
     fontSize: 23,
@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   verifyButtonText: {
-    color: '#FFFFFF',
+    color: colors.background,
     fontSize: 16,
     fontWeight: '700',
   },
@@ -443,7 +443,7 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 12,
-    color: '#9CA3AF',
+    color: colors.textMuted,
     textAlign: 'center',
     marginTop: 42,
   },

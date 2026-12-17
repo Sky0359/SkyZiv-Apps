@@ -12,3 +12,5 @@ export { SkeletonText } from './SkeletonText';
 export { SkeletonAvatar } from './SkeletonAvatar';
 export { SkeletonCard } from './SkeletonCard';
 export { ScreenSkeleton } from './ScreenSkeleton';
+export { Badge } from './Badge';
+export type { BadgeProps, BadgeVariant, BadgeSize } from './Badge';

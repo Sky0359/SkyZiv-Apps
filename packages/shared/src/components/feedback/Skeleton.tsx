@@ -1,11 +1,11 @@
-
 import React, { useEffect, useRef } from 'react';
 import {
   Animated,
-  ViewStyle,
-  StyleProp,
-  DimensionValue,
+  type DimensionValue,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
+import { useSkyZivTheme } from '../../theme';
 
 export interface SkeletonProps {
   width?: DimensionValue;
@@ -22,7 +22,8 @@ export const Skeleton: React.FC<SkeletonProps> = ({
   style,
   animated = true,
 }) => {
-  const opacity = useRef(new Animated.Value(0.5)).current;
+  const { colors } = useSkyZivTheme();
+  const opacity = useRef(new Animated.Value(0.55)).current;
 
   useEffect(() => {
     if (!animated) {
@@ -46,20 +47,14 @@ export const Skeleton: React.FC<SkeletonProps> = ({
     );
 
     animation.start();
-
     return () => animation.stop();
   }, [animated, opacity]);
 
   return (
     <Animated.View
+      accessibilityLabel="Loading content"
       style={[
-        {
-          width,
-          height,
-          borderRadius,
-          backgroundColor: '#E5E7EB',
-          opacity,
-        },
+        { width, height, borderRadius, backgroundColor: colors.surfaceMuted, opacity },
         style,
       ]}
     />

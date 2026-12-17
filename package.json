@@ -9,9 +9,13 @@
   ],
   "scripts": {
     "start:player": "npm run start --workspace=@skyziv/player",
-    "start:business": "npm run start --workspace=@skyziv/business"
-  },
-  "dependencies": {
-    "@react-native-community/datetimepicker": "9.2.1"
+    "start:business": "npm run start --workspace=@skyziv/business",
+    "typecheck": "npm run typecheck:shared && npm run typecheck:player && npm run typecheck:business",
+    "typecheck:shared": "tsc --noEmit -p packages/shared/tsconfig.json",
+    "typecheck:player": "tsc --noEmit -p apps/player/tsconfig.json",
+    "typecheck:business": "tsc --noEmit -p apps/business/tsconfig.json",
+    "lint:player": "npm run lint --workspace=@skyziv/player",
+    "lint:business": "npm run lint --workspace=@skyziv/business",
+    "lint": "npm run lint:player && npm run lint:business"
   }
 }

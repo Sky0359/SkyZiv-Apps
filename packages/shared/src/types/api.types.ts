@@ -11,3 +11,10 @@ export interface PaginatedResponse<T> {
   page: number;
   pageSize: number;
 }
+
+export interface ApiErrorPayload {
+  message?: string;
+  detail?: string;
+  title?: string;
+  error?: string;
+}

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 
 import {
   Image,
@@ -8,7 +9,8 @@ import {
   type ImageSourcePropType,
 } from 'react-native';
 
-import { colors, radii, spacing, typography } from '../../theme';
+import { radii, spacing, typography, shadows, useSkyZivTheme } from '../../theme';
+import type { ThemeColors } from '../../theme';
 
 export interface VenueCardProps {
   name: string;
@@ -16,7 +18,7 @@ export interface VenueCardProps {
   rating: number;
   reviewCount: number;
   location: string;
-  hourlyPrice: number;
+  hourlyPrice: number | null;
   sports: string[];
   amenities: string[];
   onPress: () => void;
@@ -33,10 +35,12 @@ export function VenueCard({
   amenities,
   onPress,
 }: VenueCardProps) {
+  const { colors } = useSkyZivTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}, rated ${rating} out of 5, ₹${hourlyPrice} per hour`}
+      accessibilityLabel={`${name}, rated ${rating} out of 5, ${hourlyPrice === null ? "price on request" : `₹${hourlyPrice} per hour`}`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
@@ -58,9 +62,9 @@ export function VenueCard({
 
         <View style={styles.imagePrice}>
           <Text style={styles.imagePriceAmount}>
-            ₹{hourlyPrice.toLocaleString('en-IN')}
+            {hourlyPrice === null ? 'Price on request' : `₹${hourlyPrice.toLocaleString('en-IN')}`}
           </Text>
-          <Text style={styles.imagePriceUnit}>/ hour</Text>
+          {hourlyPrice !== null && <Text style={styles.imagePriceUnit}>/ hour</Text>}
         </View>
       </View>
 
@@ -144,9 +148,9 @@ export function VenueCard({
             <Text style={styles.priceLabel}>Starting from</Text>
             <View style={styles.priceRow}>
               <Text style={styles.price}>
-                ₹{hourlyPrice.toLocaleString('en-IN')}
+                {hourlyPrice === null ? 'On request' : `₹${hourlyPrice.toLocaleString('en-IN')}`}
               </Text>
-              <Text style={styles.perHour}>/ hour</Text>
+              {hourlyPrice !== null && <Text style={styles.perHour}>/ hour</Text>}
             </View>
           </View>
 
@@ -162,7 +166,7 @@ export function VenueCard({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   card: {
     width: '100%',
     backgroundColor: colors.background,
@@ -171,11 +175,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     overflow: 'hidden',
     marginBottom: spacing.lg,
-    shadowColor: '#111827',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.07,
-    shadowRadius: 12,
-    elevation: 3,
+    ...shadows.md,
   },
 
   imageContainer: {
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
 
   star: {
     fontSize: 14,
-    color: '#F59E0B',
+    color: colors.ratingStar,
   },
 
   ratingText: {

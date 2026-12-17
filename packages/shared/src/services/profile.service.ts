@@ -1,37 +1,30 @@
 import { apiClient } from '../api/client';
-
+import { API_ENDPOINTS } from '../api/endpoints';
+import type { ApiResponse } from '../types/api.types';
 import type {
-  PlayerProfile,
   CreatePlayerProfileRequest,
   CreatePlayerProfileResponse,
   Gender,
+  PlayerProfile,
 } from '../types/profile.types';
 
-import type { ApiResponse } from '../types/api.types';
-import { API_ENDPOINTS } from '../api/endpoints'; 
 export const profileService = {
-  getMyProfile: async () => {
-    const response = await apiClient.get<ApiResponse<PlayerProfile>>(
+  getMyProfile: (signal?: AbortSignal) =>
+    apiClient.get<ApiResponse<PlayerProfile>>(
       API_ENDPOINTS.GET_MY_PROFILE,
-    );
+      { signal },
+    ),
 
-    return response;
-  },
-
-  createProfile: async (payload: CreatePlayerProfileRequest) => {
-    const response = await apiClient.post<ApiResponse<CreatePlayerProfileResponse>>(
+  createProfile: (payload: CreatePlayerProfileRequest, signal?: AbortSignal) =>
+    apiClient.post<ApiResponse<CreatePlayerProfileResponse>>(
       API_ENDPOINTS.CREATE_PROFILE,
       payload,
-    );
+      { signal },
+    ),
 
-    return response;
-  },
-
-  getGenders: async () => {
-    const response = await apiClient.get<ApiResponse<Gender[]>>(
+  getGenders: (signal?: AbortSignal) =>
+    apiClient.get<ApiResponse<Gender[]>>(
       API_ENDPOINTS.GET_GENDERS,
-    );
-
-    return response;
-  },
+      { signal },
+    ),
 };

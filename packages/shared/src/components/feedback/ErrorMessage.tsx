@@ -1,12 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, radii, spacing, typography } from '../../theme';
+import { radii, spacing, typography, useSkyZivTheme } from '../../theme';
 
 export interface ErrorMessageProps {
   message: string;
 }
 
 export function ErrorMessage({ message }: ErrorMessageProps) {
+  const { colors } = useSkyZivTheme();
   if (!message.trim()) {
     return null;
   }
@@ -14,23 +15,20 @@ export function ErrorMessage({ message }: ErrorMessageProps) {
   return (
     <View
       accessibilityRole="alert"
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.surfaceDanger, borderColor: colors.error }]}
     >
-      <Text style={styles.message}>{message}</Text>
+      <Text style={[styles.message, { color: colors.error }]}>{message}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#FEF2F2',
-    borderColor: colors.error,
     borderWidth: 1,
     borderRadius: radii.md,
     padding: spacing.md,
   },
   message: {
     ...typography.bodySmall,
-    color: colors.error,
   },
 });

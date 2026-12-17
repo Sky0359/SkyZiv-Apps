@@ -1,5 +1,6 @@
 
-import { useEffect, useState } from 'react';
+import React from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -11,20 +12,20 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { venueService } from '@skyziv/shared';
+import { venueService, colors } from '@skyziv/shared';
 
 type Sport = Awaited<ReturnType<typeof venueService.getSports>>[number];
 type Venue = Awaited<ReturnType<typeof venueService.getAll>>[number];
 
 const COLORS = {
-  primary: '#087A49',
-  primaryDark: '#064E3B',
-  primaryLight: '#D1FAE5',
-  background: '#FFFFFF',
-  surface: '#F8FAFC',
-  text: '#111827',
-  secondary: '#6B7280',
-  border: '#E5E7EB',
+  primary: colors.primary,
+  primaryDark: colors.primaryDark,
+  primaryLight: colors.primaryLight,
+  background: colors.background,
+  surface: colors.surface,
+  text: colors.text,
+  secondary: colors.textSecondary,
+  border: colors.border,
 };
 
 function getVenuePrice(venue: Venue, sportId?: string) {
@@ -58,13 +59,15 @@ export default function ExploreScreen() {
   const [loadingSports, setLoadingSports] = useState(true);
   const [loadingVenues, setLoadingVenues] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     let isMounted = true;
+    const controller = new AbortController();
 
     const loadSports = async () => {
       try {
-        const result = await venueService.getSports();
+        const result = await venueService.getSports(controller.signal);
 
         if (isMounted) {
           setSports(result);
@@ -84,11 +87,13 @@ export default function ExploreScreen() {
 
     return () => {
       isMounted = false;
+      controller.abort();
     };
   }, []);
 
   useEffect(() => {
     let isMounted = true;
+    const controller = new AbortController();
 
     const loadVenues = async () => {
       try {
@@ -96,7 +101,8 @@ export default function ExploreScreen() {
         setError(null);
 
         const result = await venueService.getAll(
-          selectedSportId ? { sportId: selectedSportId } : undefined
+          selectedSportId ? { sportId: selectedSportId } : undefined,
+          controller.signal,
         );
 
         if (isMounted) {
@@ -118,12 +124,18 @@ export default function ExploreScreen() {
 
     return () => {
       isMounted = false;
+      controller.abort();
     };
   }, [selectedSportId]);
 
+  const filteredVenues = venues.filter((venue) => {
+    const query = search.trim().toLowerCase();
+    return !query || venue.name.toLowerCase().includes(query) || venue.location.toLowerCase().includes(query) || venue.sports.some((sport) => sport.sportName.toLowerCase().includes(query));
+  });
+
   const openVenue = (venueId: string) => {
     router.push({
-      pathname: '/(main)/[id]' as any,
+      pathname: '/venue/[id]',
       params: {
         id: venueId,
         ...(selectedSportId ? { sportId: selectedSportId } : {}),
@@ -142,6 +154,10 @@ export default function ExploreScreen() {
         <Text style={styles.subtitle}>
           Find the perfect place to play
         </Text>
+      </View>
+
+      <View style={{ marginHorizontal: 20, marginTop: 12, marginBottom: 8, paddingHorizontal: 14, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.surface, flexDirection: 'row', alignItems: 'center' }}>
+        <TextInput value={search} onChangeText={setSearch} placeholder="Search venues, locations or sports" placeholderTextColor={colors.textMuted} accessibilityLabel="Search venues, locations or sports" style={{ flex: 1, color: COLORS.text, minHeight: 46 }} />
       </View>
 
       <View style={styles.section}>
@@ -244,7 +260,7 @@ export default function ExploreScreen() {
             <ActivityIndicator size="large" color={COLORS.primary} />
             <Text style={styles.loadingText}>Finding venues...</Text>
           </View>
-        ) : venues.length === 0 ? (
+        ) : filteredVenues.length === 0 ? (
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyEmoji}>🏟️</Text>
             <Text style={styles.emptyTitle}>No venues found</Text>
@@ -262,7 +278,7 @@ export default function ExploreScreen() {
           </View>
         ) : (
           <View style={styles.venuesList}>
-            {venues.map((venue) => (
+            {filteredVenues.map((venue) => (
               <Pressable
                 key={venue.id}
                 onPress={() => openVenue(venue.id)}
@@ -424,7 +440,7 @@ const styles = StyleSheet.create({
   rating: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#D97706',
+    color: colors.warning,
   },
   location: {
     color: COLORS.secondary,
@@ -495,13 +511,13 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   clearButtonText: {
-    color: '#FFFFFF',
+    color: colors.background,
     fontWeight: '600',
   },
   errorText: {
     marginHorizontal: 20,
     marginBottom: 12,
-    color: '#DC2626',
+    color: colors.error,
     fontSize: 13,
   },
   pressed: {

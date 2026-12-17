@@ -1,11 +1,12 @@
+import { createElement } from 'react';
 import { Stack } from 'expo-router';
 
 export default function AuthLayout() {
-  return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="login" />
-      <Stack.Screen name="otp" />
-      <Stack.Screen name="profile" />
-    </Stack>
+  return createElement(
+    Stack,
+    { screenOptions: { headerShown: false } },
+    createElement(Stack.Screen, { name: 'login' }),
+    createElement(Stack.Screen, { name: 'otp' }),
+    createElement(Stack.Screen, { name: 'profile' }),
   );
 }
