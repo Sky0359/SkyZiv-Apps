@@ -1,187 +1,510 @@
+
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
-import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { venueService } from '@skyziv/shared';
 
-import { ExternalLink } from '@/components/external-link';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Collapsible } from '@/components/ui/collapsible';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
-import { useState } from 'react';
-import { View } from 'react-native';
-import { TextInput } from '@skyziv/shared';
-export default function TabTwoScreen() {
-  const safeAreaInsets = useSafeAreaInsets();
-  const insets = {
-    ...safeAreaInsets,
-    bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
+type Sport = Awaited<ReturnType<typeof venueService.getSports>>[number];
+type Venue = Awaited<ReturnType<typeof venueService.getAll>>[number];
+
+const COLORS = {
+  primary: '#087A49',
+  primaryDark: '#064E3B',
+  primaryLight: '#D1FAE5',
+  background: '#FFFFFF',
+  surface: '#F8FAFC',
+  text: '#111827',
+  secondary: '#6B7280',
+  border: '#E5E7EB',
+};
+
+function getVenuePrice(venue: Venue, sportId?: string) {
+  const matchingSports = sportId
+    ? venue.sports.filter((sport) => sport.sportId === sportId)
+    : venue.sports;
+
+  const prices = matchingSports
+    .flatMap((sport) => sport.resources)
+    .filter((resource) => resource.isActive)
+    .map((resource) => resource.pricePerHour);
+
+  if (prices.length === 0) {
+    return 'Price on request';
+  }
+
+  const minPrice = Math.min(...prices);
+  const maxPrice = Math.max(...prices);
+
+  if (minPrice === maxPrice) {
+    return `₹${minPrice.toLocaleString('en-IN')}/hour`;
+  }
+
+  return `₹${minPrice.toLocaleString('en-IN')} – ₹${maxPrice.toLocaleString('en-IN')}/hour`;
+}
+
+export default function ExploreScreen() {
+  const [sports, setSports] = useState<Sport[]>([]);
+  const [venues, setVenues] = useState<Venue[]>([]);
+  const [selectedSportId, setSelectedSportId] = useState<string | undefined>();
+  const [loadingSports, setLoadingSports] = useState(true);
+  const [loadingVenues, setLoadingVenues] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadSports = async () => {
+      try {
+        const result = await venueService.getSports();
+
+        if (isMounted) {
+          setSports(result);
+        }
+      } catch {
+        if (isMounted) {
+          setError('Unable to load sports. Please try again.');
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingSports(false);
+        }
+      }
+    };
+
+    loadSports();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadVenues = async () => {
+      try {
+        setLoadingVenues(true);
+        setError(null);
+
+        const result = await venueService.getAll(
+          selectedSportId ? { sportId: selectedSportId } : undefined
+        );
+
+        if (isMounted) {
+          setVenues(result);
+        }
+      } catch {
+        if (isMounted) {
+          setError('Unable to load venues. Please try again.');
+          setVenues([]);
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingVenues(false);
+        }
+      }
+    };
+
+    loadVenues();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedSportId]);
+
+  const openVenue = (venueId: string) => {
+    router.push({
+      pathname: '/(main)/[id]' as any,
+      params: {
+        id: venueId,
+        ...(selectedSportId ? { sportId: selectedSportId } : {}),
+      },
+    });
   };
-  const theme = useTheme();
-
-  const contentPlatformStyle = Platform.select({
-    android: {
-      paddingTop: insets.top,
-      paddingLeft: insets.left,
-      paddingRight: insets.right,
-      paddingBottom: insets.bottom,
-    },
-    web: {
-      paddingTop: Spacing.six,
-      paddingBottom: Spacing.four,
-    },
-  });
 
   return (
     <ScrollView
-      style={[styles.scrollView, { backgroundColor: theme.background }]}
-      contentInset={insets}
-      contentContainerStyle={[styles.contentContainer, contentPlatformStyle]}>
-      <ThemedView style={styles.container}>
-        <ThemedView style={styles.titleContainer}>
-          <ThemedText type="subtitle">Explore</ThemedText>
-          <ThemedText style={styles.centerText} themeColor="textSecondary">
-            This starter app includes example{'\n'}code to help you get started.
-          </ThemedText>
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.header}>
+        <Text style={styles.heading}>Explore</Text>
+        <Text style={styles.subtitle}>
+          Find the perfect place to play
+        </Text>
+      </View>
 
-          <ExternalLink href="https://docs.expo.dev" asChild>
-            <Pressable style={({ pressed }) => pressed && styles.pressed}>
-              <ThemedView type="backgroundElement" style={styles.linkButton}>
-                <ThemedText type="link">Expo documentation</ThemedText>
-                <SymbolView
-                  tintColor={theme.text}
-                  name={{ ios: 'arrow.up.right.square', android: 'link', web: 'link' }}
-                  size={12}
-                /><TextInput
-  label="Password"
-  placeholder="Enter your password"
-  secureTextEntry
-  autoCapitalize="none"
-/>
-              </ThemedView>
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Sports Categories</Text>
+          <Text style={styles.sectionHint}>Choose your sport</Text>
+        </View>
+
+        {loadingSports ? (
+          <ActivityIndicator color={COLORS.primary} />
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.sportsList}
+          >
+            <Pressable
+              onPress={() => setSelectedSportId(undefined)}
+              style={[
+                styles.sportCard,
+                !selectedSportId && styles.selectedSportCard,
+              ]}
+            >
+              <Text style={styles.sportEmoji}>🏟️</Text>
+              <Text
+                style={[
+                  styles.sportName,
+                  !selectedSportId && styles.selectedSportName,
+                ]}
+              >
+                All
+              </Text>
             </Pressable>
-          </ExternalLink>
-        </ThemedView>
 
-        <ThemedView style={styles.sectionsWrapper}>
-          <Collapsible title="File-based routing">
-            <ThemedText type="small">
-              This app has two screens: <ThemedText type="code">src/app/index.tsx</ThemedText> and{' '}
-              <ThemedText type="code">src/app/explore.tsx</ThemedText>
-            </ThemedText>
-            <ThemedText type="small">
-              The layout file in <ThemedText type="code">src/app/_layout.tsx</ThemedText> sets up
-              the tab navigator.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/router/introduction">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
+            {sports.map((sport) => {
+              const isSelected = selectedSportId === sport.id;
 
-          <Collapsible title="Android, iOS, and web support">
-            <ThemedView type="backgroundElement" style={styles.collapsibleContent}>
-              <ThemedText type="small">
-                You can open this project on Android, iOS, and the web. To open the web version,
-                press <ThemedText type="smallBold">w</ThemedText> in the terminal running this
-                project.
-              </ThemedText>
-              <Image
-                source={require('@/assets/images/tutorial-web.png')}
-                style={styles.imageTutorial}
-              />
-            </ThemedView>
-          </Collapsible>
+              return (
+                <Pressable
+                  key={sport.id}
+                  onPress={() =>
+                    setSelectedSportId(isSelected ? undefined : sport.id)
+                  }
+                  style={[
+                    styles.sportCard,
+                    isSelected && styles.selectedSportCard,
+                  ]}
+                >
+                  <Text style={styles.sportEmoji}>
+                    {sport.name.toLowerCase().includes('football')
+                      ? '⚽'
+                      : sport.name.toLowerCase().includes('cricket')
+                        ? '🏏'
+                        : sport.name.toLowerCase().includes('badminton')
+                          ? '🏸'
+                          : sport.name.toLowerCase().includes('tennis')
+                            ? '🎾'
+                            : '🏅'}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.sportName,
+                      isSelected && styles.selectedSportName,
+                    ]}
+                  >
+                    {sport.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
+      </View>
 
-          <Collapsible title="Images">
-            <ThemedText type="small">
-              For static images, you can use the <ThemedText type="code">@2x</ThemedText> and{' '}
-              <ThemedText type="code">@3x</ThemedText> suffixes to provide files for different
-              screen densities.
-            </ThemedText>
-            <Image source={require('@/assets/images/react-logo.png')} style={styles.imageReact} />
-            <ExternalLink href="https://reactnative.dev/docs/images">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <View>
+            <Text style={styles.sectionTitle}>All Venues</Text>
+            <Text style={styles.sectionHint}>
+              {selectedSportId
+                ? 'Venues offering your selected sport'
+                : 'Discover places near you'}
+            </Text>
+          </View>
 
-          <Collapsible title="Light and dark mode components">
-            <ThemedText type="small">
-              This template has light and dark mode support. The{' '}
-              <ThemedText type="code">useColorScheme()</ThemedText> hook lets you inspect what the
-              user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
+          {selectedSportId && (
+            <Pressable onPress={() => setSelectedSportId(undefined)}>
+              <Text style={styles.clearFilter}>Clear filter</Text>
+            </Pressable>
+          )}
+        </View>
 
-          <Collapsible title="Animations">
-            <ThemedText type="small">
-              This template includes an example of an animated component. The{' '}
-              <ThemedText type="code">src/components/ui/collapsible.tsx</ThemedText> component uses
-              the powerful <ThemedText type="code">react-native-reanimated</ThemedText> library to
-              animate opening this hint.
-            </ThemedText>
-          </Collapsible>
-        </ThemedView>
-        {Platform.OS === 'web' && <WebBadge />}
-      </ThemedView>
+        {error && (
+          <Text style={styles.errorText}>{error}</Text>
+        )}
+
+        {loadingVenues ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+            <Text style={styles.loadingText}>Finding venues...</Text>
+          </View>
+        ) : venues.length === 0 ? (
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyEmoji}>🏟️</Text>
+            <Text style={styles.emptyTitle}>No venues found</Text>
+            <Text style={styles.emptyText}>
+              Try selecting another sport or viewing all venues.
+            </Text>
+            {selectedSportId && (
+              <Pressable
+                onPress={() => setSelectedSportId(undefined)}
+                style={styles.clearButton}
+              >
+                <Text style={styles.clearButtonText}>View all venues</Text>
+              </Pressable>
+            )}
+          </View>
+        ) : (
+          <View style={styles.venuesList}>
+            {venues.map((venue) => (
+              <Pressable
+                key={venue.id}
+                onPress={() => openVenue(venue.id)}
+                style={({ pressed }) => [
+                  styles.venueCard,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Image
+                  source={{ uri: venue.image }}
+                  style={styles.venueImage}
+                  contentFit="cover"
+                  transition={200}
+                />
+
+                <View style={styles.venueInfo}>
+                  <View style={styles.venueTitleRow}>
+                    <Text style={styles.venueName} numberOfLines={1}>
+                      {venue.name}
+                    </Text>
+                    <Text style={styles.rating}>
+                      ★ {venue.rating.toFixed(1)}
+                    </Text>
+                  </View>
+
+                  <Text style={styles.location} numberOfLines={1}>
+                    📍 {venue.location}
+                  </Text>
+
+                  <Text style={styles.sportsText} numberOfLines={1}>
+                    {venue.sports
+                      .map((sport) => sport.sportName)
+                      .join(' • ')}
+                  </Text>
+
+                  <View style={styles.venueFooter}>
+                    <Text style={styles.price}>
+                      {getVenuePrice(venue, selectedSportId)}
+                    </Text>
+                    <Text style={styles.reviews}>
+                      ({venue.reviewCount} reviews)
+                    </Text>
+                  </View>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollView: {
+  screen: {
     flex: 1,
+    backgroundColor: COLORS.background,
   },
-  contentContainer: {
+  content: {
+    paddingBottom: 32,
+  },
+  header: {
+    paddingHorizontal: 20,
+    paddingTop: 24,
+    paddingBottom: 20,
+  },
+  heading: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: COLORS.text,
+  },
+  subtitle: {
+    fontSize: 14,
+    color: COLORS.secondary,
+    marginTop: 5,
+  },
+  section: {
+    marginTop: 12,
+  },
+  sectionHeader: {
+    paddingHorizontal: 20,
+    marginBottom: 14,
     flexDirection: 'row',
-    justifyContent: 'center',
-  },
-  container: {
-    maxWidth: MaxContentWidth,
-    flexGrow: 1,
-  },
-  titleContainer: {
-    gap: Spacing.three,
+    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.six,
   },
-  centerText: {
+  sectionTitle: {
+    fontSize: 19,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  sectionHint: {
+    fontSize: 12,
+    color: COLORS.secondary,
+    marginTop: 4,
+  },
+  sportsList: {
+    paddingHorizontal: 20,
+    gap: 12,
+  },
+  sportCard: {
+    width: 94,
+    height: 94,
+    borderRadius: 16,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 8,
+  },
+  selectedSportCard: {
+    backgroundColor: COLORS.primaryLight,
+    borderColor: COLORS.primary,
+  },
+  sportEmoji: {
+    fontSize: 27,
+    marginBottom: 8,
+  },
+  sportName: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  selectedSportName: {
+    color: COLORS.primaryDark,
+  },
+  venuesList: {
+    paddingHorizontal: 20,
+    gap: 16,
+  },
+  venueCard: {
+    borderRadius: 18,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.background,
+  },
+  venueImage: {
+    width: '100%',
+    height: 180,
+    backgroundColor: COLORS.surface,
+  },
+  venueInfo: {
+    padding: 14,
+  },
+  venueTitleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  venueName: {
+    flex: 1,
+    fontSize: 17,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  rating: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#D97706',
+  },
+  location: {
+    color: COLORS.secondary,
+    fontSize: 13,
+    marginTop: 7,
+  },
+  sportsText: {
+    color: COLORS.secondary,
+    fontSize: 12,
+    marginTop: 8,
+  },
+  venueFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 13,
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  price: {
+    color: COLORS.primary,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  reviews: {
+    color: COLORS.secondary,
+    fontSize: 11,
+  },
+  clearFilter: {
+    color: COLORS.primary,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  loadingContainer: {
+    paddingVertical: 40,
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 10,
+    color: COLORS.secondary,
+  },
+  emptyContainer: {
+    marginHorizontal: 20,
+    padding: 28,
+    borderRadius: 16,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+  },
+  emptyEmoji: {
+    fontSize: 34,
+  },
+  emptyTitle: {
+    marginTop: 12,
+    fontSize: 17,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  emptyText: {
+    marginTop: 6,
     textAlign: 'center',
+    color: COLORS.secondary,
+    fontSize: 13,
+  },
+  clearButton: {
+    marginTop: 16,
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  clearButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+  },
+  errorText: {
+    marginHorizontal: 20,
+    marginBottom: 12,
+    color: '#DC2626',
+    fontSize: 13,
   },
   pressed: {
-    opacity: 0.7,
-  },
-  linkButton: {
-    flexDirection: 'row',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.five,
-    justifyContent: 'center',
-    gap: Spacing.one,
-    alignItems: 'center',
-  },
-  sectionsWrapper: {
-    gap: Spacing.five,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-  },
-  collapsibleContent: {
-    alignItems: 'center',
-  },
-  imageTutorial: {
-    width: '100%',
-    aspectRatio: 296 / 171,
-    borderRadius: Spacing.three,
-    marginTop: Spacing.two,
-  },
-  imageReact: {
-    width: 100,
-    height: 100,
-    alignSelf: 'center',
+    opacity: 0.85,
   },
 });

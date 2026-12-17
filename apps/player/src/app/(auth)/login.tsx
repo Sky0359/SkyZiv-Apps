@@ -13,9 +13,9 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
-import { authService } from '@skyziv/shared';
+import { authService, colors } from '@skyziv/shared';
 import type { Country } from '@skyziv/shared';
-
+import { X } from 'lucide-react-native';
 const COLORS = {
   primary: '#087A49',
   primaryDark: '#064E3B',
@@ -147,6 +147,13 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+              <Pressable
+            onPress={() => router.replace('/(main)')}
+            style={styles.closeButton}
+            hitSlop={10}
+          >
+            <X size={22} color={colors.text} strokeWidth={2} />
+          </Pressable>
       <View style={styles.content}>
         {/* Header */}
         <View style={styles.header}>
@@ -478,5 +485,17 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     color: COLORS.secondary,
     marginTop: 30,
+  },
+  closeButton: {
+    position: 'absolute',
+    top: 20,
+    right: 20,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 100,
   },
 });

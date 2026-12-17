@@ -10,12 +10,6 @@ export type { TextInputProps } from './components/inputs/TextInput';
 export { Button } from './components/buttons/Button';
 export type { ButtonProps, ButtonVariant, ButtonSize} from './components/buttons/Button';
 
-export { Loader } from './components/feedback/Loader';
-export type { LoaderProps } from './components/feedback/Loader';
-
-export { ErrorMessage } from './components/feedback/ErrorMessage';
-export type { ErrorMessageProps } from './components/feedback/ErrorMessage';
-
 export { VenueCard } from './components/layout/VenueCard';
 export type { VenueCardProps } from './components/layout/VenueCard';
 
@@ -67,6 +61,27 @@ export type {
 
 export type { Country } from './types/auth.types';
 
+export { DatePicker } from './components/pickers';
+export type { DatePickerProps } from './components/pickers';
+
 export type { ApiResponse } from './types/api.types';
 
 export { CountryPicker } from './components/pickers/CountryPicker';
+
+export {
+  Skeleton,
+  SkeletonText,
+  SkeletonAvatar,
+  SkeletonCard,
+  ScreenSkeleton,
+} from './components/feedback';
+
+export type { SkeletonProps } from './components/feedback';
+export type { Gender} from './types/profile.types';
+export * from './api/endpoints';
+
+export { mediaService } from './services/media.service';
+
+export type {
+  UploadProfileImageResponse,
+} from './types/media.types';

@@ -7,22 +7,23 @@ import type {
   VerifyOtpResponse,
   Country
 } from '../types/auth.types';
+import { API_ENDPOINTS } from '../api/endpoints';
 
 export const authService = {
   sendOtp: (payload: SendOtpRequest) =>
     apiClient.post<SendOtpResponse>(
-      '/api/auth/send-player-otp',
+      API_ENDPOINTS.SEND_PLAYER_OTP,
       payload,
     ),
 
 verifyOtp: (payload: VerifyOtpRequest) =>
   apiClient.post<ApiResponse<VerifyOtpResponse>>(
-    '/api/auth/verify-otp',
+    API_ENDPOINTS.VERIFY_OTP,
     payload
   ),
   
   getCountries: () =>
     apiClient.get<ApiResponse<Country[]>>(
-      '/api/auth/countries',
+      API_ENDPOINTS.GET_COUNTRIES,
     ),
 };

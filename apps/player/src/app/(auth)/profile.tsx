@@ -1,5 +1,4 @@
-
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -17,6 +16,14 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 
+import { DatePicker,  profileService, CreatePlayerProfileRequest, mediaService } from '@skyziv/shared';
+
+
+interface Gender {
+  id: string;
+  name: string;
+}
+
 const COLORS = {
   primary: '#087A49',
   primaryDark: '#064E3B',
@@ -29,19 +36,46 @@ const COLORS = {
   error: '#DC2626',
 };
 
-type Gender = 'Male' | 'Female' | 'Other';
+type FormErrors = Partial<
+  Record<'firstName' | 'lastName' | 'email' | 'gender' | 'dateOfBirth' | 'general', string>
+>;
 
 export default function ProfileScreen() {
-  const [fullName, setFullName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [nickName, setNickName] = useState('');
   const [email, setEmail] = useState('');
+  // Shared DatePicker stores the date as YYYY-MM-DD.
   const [dateOfBirth, setDateOfBirth] = useState('');
-  const [gender, setGender] = useState<Gender | null>(null);
+  const [genders, setGenders] = useState<Gender[]>([]);
+  const [selectedGenderId, setSelectedGenderId] = useState('');
+  const [genderLoading, setGenderLoading] = useState(true);
+  const [genderError, setGenderError] = useState('');
+  const [image, setImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [saving, setSaving] = useState(false);
+  const [uploadedMediaGuidId, setUploadedMediaGuidId] =  useState<string | null>(null);
+  const loadGenders = useCallback(async () => {
+    try {
+      setGenderLoading(true);
+      setGenderError('');
 
-  const [image, setImage] =
-    useState<ImagePicker.ImagePickerAsset | null>(null);
+      const response = await profileService.getGenders();
 
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(false);
+      // apiClient returns the API envelope: { data: [...], success, ... }.
+      setGenders(response.data ?? []);
+    } catch (error) {
+      console.error('Failed to load genders:', error);
+      setGenderError('Unable to load gender options. Please try again.');
+      setGenders([]);
+    } finally {
+      setGenderLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadGenders();
+  }, [loadGenders]);
 
   const selectProfileImage = async () => {
     try {
@@ -51,7 +85,7 @@ export default function ProfileScreen() {
       if (!permission.granted) {
         Alert.alert(
           'Permission required',
-          'Please allow photo library access to select a profile image.'
+          'Please allow photo library access to select a profile image.',
         );
         return;
       }
@@ -65,82 +99,187 @@ export default function ProfileScreen() {
 
       if (!result.canceled && result.assets.length > 0) {
         setImage(result.assets[0]);
+        setUploadedMediaGuidId(null);
       }
-    } catch {
+    } catch (error) {
+      console.error('Unable to select profile image:', error);
       Alert.alert('Error', 'Unable to select image.');
     }
   };
 
-  const validateForm = () => {
-    const newErrors: Record<string, string> = {};
+  const updateField = (
+    field: keyof FormErrors,
+    value: string,
+    setter: (value: string) => void,
+  ) => {
+    setter(value);
+    setErrors((previous) => ({ ...previous, [field]: undefined, general: undefined }));
+  };
 
-    if (!fullName.trim()) {
-      newErrors.fullName = 'Please enter your full name.';
-    } else if (fullName.trim().length < 2) {
-      newErrors.fullName = 'Name must contain at least 2 characters.';
+  const validateForm = () => {
+    const nextErrors: FormErrors = {};
+
+    if (!firstName.trim()) {
+      nextErrors.firstName = 'Please enter your first name.';
+    } else if (firstName.trim().length < 2) {
+      nextErrors.firstName = 'First name must contain at least 2 characters.';
+    }
+
+    if (!lastName.trim()) {
+      nextErrors.lastName = 'Please enter your last name.';
+    } else if (lastName.trim().length < 2) {
+      nextErrors.lastName = 'Last name must contain at least 2 characters.';
     }
 
     if (!email.trim()) {
-      newErrors.email = 'Please enter your email address.';
+      nextErrors.email = 'Please enter your email address.';
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      newErrors.email = 'Please enter a valid email address.';
+      nextErrors.email = 'Please enter a valid email address.';
     }
 
-    if (dateOfBirth.trim()) {
-      if (!/^\d{2}\/\d{2}\/\d{4}$/.test(dateOfBirth)) {
-        newErrors.dateOfBirth = 'Use DD/MM/YYYY format.';
-      } else {
-        const [day, month, year] = dateOfBirth.split('/').map(Number);
-        const date = new Date(year, month - 1, day);
-
-        if (
-          date.getFullYear() !== year ||
-          date.getMonth() !== month - 1 ||
-          date.getDate() !== day ||
-          date > new Date()
-        ) {
-          newErrors.dateOfBirth = 'Please enter a valid date of birth.';
-        }
-      }
+    if (!selectedGenderId) {
+      nextErrors.gender = 'Please select your gender.';
     }
 
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+ if (dateOfBirth) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateOfBirth);
+
+  if (!match) {
+    nextErrors.dateOfBirth = 'Please select a valid date of birth.';
+  } else {
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+
+    const selectedDate = new Date(year, month - 1, day);
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const isValid =
+      selectedDate.getFullYear() === year &&
+      selectedDate.getMonth() === month - 1 &&
+      selectedDate.getDate() === day;
+
+    if (!isValid || selectedDate > today) {
+      nextErrors.dateOfBirth = 'Please select a valid date of birth.';
+    }
+  }
+}
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSaveProfile = async () => {
-    Keyboard.dismiss();
+  
+const handleSaveProfile = async () => {
+  Keyboard.dismiss();
 
-    if (!validateForm()) return;
+  if (!validateForm()) return;
 
-    // Backend integration will be added after confirming
-    // POST /api/players/user-profile request fields.
+  try {
+    setSaving(true);
+    setErrors({});
 
+    let profileImageGuidId = uploadedMediaGuidId;
+
+    // Step 1: Upload profile image if selected.
+    // Avoid uploading again if it was already uploaded successfully.
+    if (image && !profileImageGuidId) {
+      profileImageGuidId = await uploadProfileImage(image);
+
+      setUploadedMediaGuidId(profileImageGuidId);
+    }
+
+    // Step 2: Prepare profile request.
+    const payload: CreatePlayerProfileRequest = {
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      nickName: nickName.trim() || null,
+      dateOfBirth: dateOfBirth || null,
+      genderId: selectedGenderId,
+      profileImageGuidId: profileImageGuidId || null,
+    };
+
+    // Step 3: Save profile details.
+    const response = await profileService.createProfile(payload);
+
+    if (response.success === false) {
+      throw new Error(
+        response.message || 'Profile could not be saved.',
+      );
+    }
+
+    // Step 4: Navigate after successful profile creation.
     Alert.alert(
-      'Profile UI ready',
-      'Your details are validated. Profile API integration is the next step.'
+      'Success',
+      'Your profile has been saved successfully.',
     );
-  };
+
+    router.replace('/(main)');
+  } catch (error) {
+    console.error('Failed to save player profile:', error);
+
+    const message =
+      error instanceof Error
+        ? error.message
+        : 'Unable to save your profile. Please try again.';
+
+    setErrors((previous) => ({
+      ...previous,
+      general: message,
+    }));
+
+    Alert.alert('Unable to save profile', message);
+  } finally {
+    setSaving(false);
+  }
+};
+
 
   const handleSkip = () => {
     router.replace('/(main)');
   };
 
   const handleBack = () => {
-    router.back();
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(auth)/login');
+    }
   };
 
-  const updateField = (
-    field: string,
-    value: string,
-    setter: (value: string) => void
-  ) => {
-    setter(value);
-    setErrors((previous) => ({
-      ...previous,
-      [field]: '',
-    }));
-  };
+  const uploadProfileImage = async (
+  selectedImage: ImagePicker.ImagePickerAsset,
+): Promise<string> => {
+  const formData = new FormData();
+
+  if (Platform.OS === 'web' && selectedImage.file) {
+    formData.append('File', selectedImage.file);
+  } else {
+    formData.append(
+      'File',
+      {
+        uri: selectedImage.uri,
+        name: selectedImage.fileName || 'profile-image.jpg',
+        type: selectedImage.mimeType || 'image/jpeg',
+      } as any,
+    );
+  }
+
+  formData.append('Folder', 'profile');
+
+  const response = await mediaService.uploadProfileImage(formData);
+  // Update this according to your actual API response.
+  const mediaGuidId = response.data;
+
+  if (!mediaGuidId) {
+    throw new Error('Media GUID was not returned by the server.');
+  }
+
+  setUploadedMediaGuidId(mediaGuidId);
+
+  return mediaGuidId;
+};
 
   return (
     <SafeAreaView style={styles.container}>
@@ -150,51 +289,49 @@ export default function ProfileScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.content}>
-          {/* Top navigation */}
           <View style={styles.topBar}>
-            <Pressable style={styles.backButton} onPress={handleBack}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              style={styles.backButton}
+              onPress={handleBack}
+            >
               <Text style={styles.backArrow}>‹</Text>
             </Pressable>
-
             <Text style={styles.topBarTitle}>PLAYER PROFILE</Text>
-
             <View style={styles.topBarSpacer} />
           </View>
 
-          {/* Profile image */}
           <View style={styles.imageSection}>
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Select profile photo"
               style={styles.avatarContainer}
               onPress={selectProfileImage}
+              disabled={saving}
             >
               {image ? (
-                <Image
-                  source={{ uri: image.uri }}
-                  style={styles.avatar}
-                />
+                <Image source={{ uri: image.uri }} style={styles.avatar} />
               ) : (
                 <View style={styles.defaultAvatar}>
-                  <Text style={styles.avatarInitial}>S</Text>
+                  <Text style={styles.avatarInitial}>
+                    {(firstName.trim()[0] || 'S').toUpperCase()}
+                  </Text>
                 </View>
               )}
-
               <View style={styles.cameraButton}>
                 <Text style={styles.cameraIcon}>+</Text>
               </View>
             </Pressable>
 
-            <Pressable onPress={selectProfileImage}>
+            <Pressable onPress={selectProfileImage} disabled={saving}>
               <Text style={styles.addPhotoText}>
                 {image ? 'Change profile photo' : 'Add profile photo'}
               </Text>
             </Pressable>
-
-            <Text style={styles.photoHint}>
-              Optional · JPG or PNG
-            </Text>
+            <Text style={styles.photoHint}>Optional · JPG or PNG</Text>
           </View>
 
-          {/* Heading */}
           <View style={styles.headingSection}>
             <Text style={styles.title}>Complete your profile</Text>
             <Text style={styles.subtitle}>
@@ -202,107 +339,134 @@ export default function ProfileScreen() {
             </Text>
           </View>
 
-          {/* Form */}
           <View style={styles.form}>
-            <Text style={styles.sectionTitle}>
-              Personal information
-            </Text>
+            <Text style={styles.sectionTitle}>Personal information</Text>
 
-            {/* Full name */}
             <View style={styles.field}>
-              <Text style={styles.label}>Full name *</Text>
-
+              <Text style={styles.label}>First name *</Text>
               <TextInput
-                style={[
-                  styles.input,
-                  errors.fullName ? styles.inputError : null,
-                ]}
-                placeholder="Enter your full name"
+                style={[styles.input, errors.firstName && styles.inputError]}
+                placeholder="Enter your first name"
                 placeholderTextColor="#9CA3AF"
-                value={fullName}
+                value={firstName}
                 onChangeText={(value) =>
-                  updateField('fullName', value, setFullName)
+                  updateField('firstName', value, setFirstName)
                 }
                 autoCapitalize="words"
+                editable={!saving}
+                returnKeyType="next"
               />
-
-              {errors.fullName ? (
-                <Text style={styles.errorText}>{errors.fullName}</Text>
-              ) : null}
+              {!!errors.firstName && (
+                <Text style={styles.errorText}>{errors.firstName}</Text>
+              )}
             </View>
 
-            {/* Email */}
+            <View style={styles.field}>
+              <Text style={styles.label}>Last name *</Text>
+              <TextInput
+                style={[styles.input, errors.lastName && styles.inputError]}
+                placeholder="Enter your last name"
+                placeholderTextColor="#9CA3AF"
+                value={lastName}
+                onChangeText={(value) =>
+                  updateField('lastName', value, setLastName)
+                }
+                autoCapitalize="words"
+                editable={!saving}
+                returnKeyType="next"
+              />
+              {!!errors.lastName && (
+                <Text style={styles.errorText}>{errors.lastName}</Text>
+              )}
+            </View>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>Nick name</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Enter your nick name (optional)"
+                placeholderTextColor="#9CA3AF"
+                value={nickName}
+                onChangeText={setNickName}
+                autoCapitalize="words"
+                editable={!saving}
+                returnKeyType="next"
+              />
+            </View>
+
             <View style={styles.field}>
               <Text style={styles.label}>Email address *</Text>
-
               <TextInput
-                style={[
-                  styles.input,
-                  errors.email ? styles.inputError : null,
-                ]}
+                style={[styles.input, errors.email && styles.inputError]}
                 placeholder="Enter your email address"
                 placeholderTextColor="#9CA3AF"
                 value={email}
-                onChangeText={(value) =>
-                  updateField('email', value, setEmail)
-                }
+                onChangeText={(value) => updateField('email', value, setEmail)}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
+                editable={!saving}
+                returnKeyType="next"
               />
-
-              {errors.email ? (
+              {!!errors.email && (
                 <Text style={styles.errorText}>{errors.email}</Text>
-              ) : null}
+              )}
             </View>
 
-            {/* Date of birth */}
             <View style={styles.field}>
-              <Text style={styles.label}>Date of birth</Text>
-
-              <TextInput
-                style={[
-                  styles.input,
-                  errors.dateOfBirth ? styles.inputError : null,
-                ]}
-                placeholder="DD/MM/YYYY"
-                placeholderTextColor="#9CA3AF"
+              <DatePicker
+                label="Date of birth"
                 value={dateOfBirth}
-                onChangeText={(value) =>
-                  updateField(
-                    'dateOfBirth',
-                    value,
-                    setDateOfBirth
-                  )
+                onChange={(value) =>
+                  updateField('dateOfBirth', value, setDateOfBirth)
                 }
-                keyboardType="numeric"
-                maxLength={10}
+                placeholder="DD/MM/YYYY"
+                maximumDate={new Date()}
+                disabled={saving}
               />
-
-              {errors.dateOfBirth ? (
-                <Text style={styles.errorText}>
-                  {errors.dateOfBirth}
-                </Text>
-              ) : null}
+              {!!errors.dateOfBirth && (
+                <Text style={styles.errorText}>{errors.dateOfBirth}</Text>
+              )}
             </View>
 
-            {/* Gender */}
             <View style={styles.field}>
-              <Text style={styles.label}>Gender</Text>
+              <Text style={styles.label}>Gender *</Text>
 
-              <View style={styles.genderContainer}>
-                {(['Male', 'Female', 'Other'] as Gender[]).map(
-                  (item) => {
-                    const selected = gender === item;
+              {genderLoading ? (
+                <View style={styles.genderLoading}>
+                  <ActivityIndicator color={COLORS.primary} />
+                  <Text style={styles.helperText}>Loading gender options...</Text>
+                </View>
+              ) : genderError ? (
+                <View style={styles.genderErrorContainer}>
+                  <Text style={styles.errorText}>{genderError}</Text>
+                  <Pressable onPress={loadGenders} disabled={saving}>
+                    <Text style={styles.retryText}>Retry</Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <View style={styles.genderContainer}>
+                  {genders.map((gender) => {
+                    const selected = selectedGenderId === gender.id;
 
                     return (
                       <Pressable
-                        key={item}
+                        key={gender.id}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected }}
+                        disabled={saving}
                         style={[
                           styles.genderButton,
                           selected && styles.genderSelected,
                         ]}
-                        onPress={() => setGender(item)}
+                        onPress={() => {
+                          setSelectedGenderId(gender.id);
+                          setErrors((previous) => ({
+                            ...previous,
+                            gender: undefined,
+                            general: undefined,
+                          }));
+                        }}
                       >
                         <Text
                           style={[
@@ -310,45 +474,54 @@ export default function ProfileScreen() {
                             selected && styles.genderSelectedText,
                           ]}
                         >
-                          {item}
+                          {gender.name}
                         </Text>
                       </Pressable>
                     );
-                  }
-                )}
-              </View>
+                  })}
+                </View>
+              )}
+
+              {!!errors.gender && (
+                <Text style={styles.errorText}>{errors.gender}</Text>
+              )}
+              {!genderLoading && !genderError && genders.length === 0 && (
+                <Text style={styles.errorText}>
+                  No gender options were returned by the server.
+                </Text>
+              )}
             </View>
           </View>
 
-          {/* Save button */}
+          {!!errors.general && (
+            <Text style={styles.generalError}>{errors.general}</Text>
+          )}
+
           <Pressable
             style={[
               styles.saveButton,
-              loading && styles.disabledButton,
+              (saving || genderLoading || genders.length === 0) &&
+                styles.disabledButton,
             ]}
             onPress={handleSaveProfile}
-            disabled={loading}
+            disabled={saving || genderLoading || genders.length === 0}
           >
-            {loading ? (
+            {saving ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text style={styles.saveButtonText}>
-                Save & Continue
-              </Text>
+              <Text style={styles.saveButtonText}>Save & Continue</Text>
             )}
           </Pressable>
 
-          {/* Skip */}
           <Pressable
             style={styles.skipButton}
             onPress={handleSkip}
+            disabled={saving}
           >
             <Text style={styles.skipText}>Skip for now</Text>
           </Pressable>
 
-          <Text style={styles.footerText}>
-            Your game starts here.
-          </Text>
+          <Text style={styles.footerText}>Your game starts here.</Text>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -506,11 +679,14 @@ const styles = StyleSheet.create({
   },
   genderContainer: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
   },
   genderButton: {
-    flex: 1,
-    height: 46,
+    flexGrow: 1,
+    minWidth: '28%',
+    minHeight: 46,
+    paddingHorizontal: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 10,
@@ -529,6 +705,29 @@ const styles = StyleSheet.create({
   },
   genderSelectedText: {
     color: COLORS.primary,
+  },
+  genderLoading: {
+    minHeight: 46,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  helperText: {
+    color: COLORS.secondary,
+    fontSize: 12,
+  },
+  genderErrorContainer: {
+    gap: 8,
+  },
+  retryText: {
+    color: COLORS.primary,
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  generalError: {
+    marginTop: 14,
+    color: COLORS.error,
+    fontSize: 12,
   },
   saveButton: {
     height: 54,

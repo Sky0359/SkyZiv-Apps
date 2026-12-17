@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Modal,
   Platform,
@@ -25,6 +25,9 @@ import {
   spacing,
   radii,
   typography,
+  Skeleton,
+  SkeletonCard,
+  venueService,
 } from '@skyziv/shared';
 
 import { heroSlides } from '@/features/home/data/heroSlides';
@@ -37,7 +40,7 @@ const sports = [
   { name: 'Tennis', emoji: '🎾' },
 ];
 
-const venues = [
+const sampleVenues = [
   {
     id: '1',
     name: 'Greenfield Sports Arena',
@@ -66,7 +69,82 @@ const venues = [
   },
 ];
 
+function HomeScreenSkeleton() {
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <ResponsiveContainer maxWidth={1440} style={styles.pageContent}>
+          <View style={styles.hero}>
+            <Skeleton width="100%" height={190} borderRadius={radii.card} />
+          </View>
+
+          <View style={styles.searchRow}>
+            <Skeleton width="100%" height={50} borderRadius={14} style={{ flex: 1 }} />
+            <Skeleton width={50} height={50} borderRadius={14} />
+          </View>
+
+          <View style={styles.section}>
+            <Skeleton width={150} height={22} />
+            <View style={styles.sportsGrid}>
+              {Array.from({ length: 4 }).map((_, index) => (
+                <Skeleton
+                  key={index}
+                  width="23%"
+                  height={90}
+                  borderRadius={radii.lg}
+                />
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.section}>
+            <View style={{ gap: spacing.xs }}>
+              <Skeleton width={160} height={22} />
+              <Skeleton width={220} height={14} />
+            </View>
+            <View style={{ gap: spacing.lg }}>
+              <SkeletonCard />
+              <SkeletonCard />
+            </View>
+          </View>
+        </ResponsiveContainer>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
 export default function HomeScreen() {
+  const [loading, setLoading] = useState(true);
+  const [venues, setVenues] = useState<typeof sampleVenues>([]);
+
+  const loadVenues = async () => {
+    try {
+      setLoading(true);
+
+      //const response = await venueService.getVenues();
+
+      // Expected response: { data: Venue[] }.
+      // Match this line to the actual response shape in venue.service.ts.
+      setVenues(sampleVenues);
+    } catch (error) {
+      console.error('Failed to load venues:', error);
+      setVenues([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadVenues();
+  }, []);
+
+
+
+  
   const [filterVisible, setFilterVisible] = useState(false);
 
   const [draftSport, setDraftSport] = useState('All');
@@ -111,8 +189,10 @@ export default function HomeScreen() {
     setSearch('');
     setSelectedSport('All');
   };
+  if (loading) {
+    return <HomeScreenSkeleton />;
+  }
 
-  
 return (
   <SafeAreaView style={styles.safeArea} edges={['top']}>
     <ScrollView

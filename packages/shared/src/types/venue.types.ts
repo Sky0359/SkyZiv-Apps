@@ -1,3 +1,24 @@
+
+export interface Sport {
+  id: string;
+  name: string;
+  image: string;
+}
+
+export interface VenueResource {
+  id: string;
+  name: string;
+  pricePerHour: number;
+  slotDurationMinutes: number;
+  isActive: boolean;
+}
+
+export interface VenueSport {
+  sportId: string;
+  sportName: string;
+  resources: VenueResource[];
+}
+
 export interface Venue {
   id: string;
   name: string;
@@ -5,7 +26,11 @@ export interface Venue {
   rating: number;
   reviewCount: number;
   location: string;
-  hourlyPrice: number;
-  sports: string[];
+  sports: VenueSport[];
   amenities: string[];
+  isActive: boolean;
+}
+
+export interface VenueSearchParams {
+  sportId?: string;
 }

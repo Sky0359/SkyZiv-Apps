@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { authService } from '@skyziv/shared';
+import { tokenStorage } from '@/utils/tokenStorage';
 
 const COLORS = {
   primary: '#087A49',
@@ -90,18 +91,56 @@ export default function OtpScreen() {
   };
 
   // Verification API will be connected after confirming its Swagger contract.
-  const handleVerifyOtp = async () => {
-    if (otp.length !== 6) {
-      setMessage('Please enter the 6-digit verification code.');
+const handleVerifyOtp = async () => {
+  if (otp.length !== 6) {
+    setMessage('Please enter the 6-digit verification code.');
+    return;
+  }
+
+  Keyboard.dismiss();
+
+  try {
+    setVerifying(true);
+    setMessage('');
+
+    const response = await authService.verifyOtp({
+      countryGuidId,
+      countryCode,
+      mobileNumber,
+      otp,
+    });
+
+    const result = response.data;
+    if (!result.success) {
+      setMessage(result.message || 'OTP verification failed.');
       return;
     }
 
-    Keyboard.dismiss();
+    // Save authentication tokens securely.
+    await tokenStorage.saveToken(result.token.accessToken);
 
-    setVerifying(true);
-    router.replace('/(auth)/profile');
-  };
+    await tokenStorage.saveRefreshToken(
+      result.token.refreshToken,
+    );
 
+    // Navigate according to user status.
+    if (result.isExistUser) {
+      router.replace('/(main)');
+    } else {
+      router.replace('/(auth)/profile');
+    }
+  } catch (error) {
+    console.error('OTP verification failed:', error);
+
+    setMessage(
+      error instanceof Error
+        ? error.message
+        : 'Something went wrong. Please try again.',
+    );
+  } finally {
+    setVerifying(false);
+  }
+};
   const otpDigits = Array.from({ length: 6 }, (_, index) => otp[index] || '');
 
   return (

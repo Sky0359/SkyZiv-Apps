@@ -82,6 +82,7 @@ async function request<T>(
   return data as T;
 }
 
+
 export const apiClient = {
   get: <T>(endpoint: string, options?: ApiRequestOptions) =>
     request<T>(endpoint, 'GET', options),
